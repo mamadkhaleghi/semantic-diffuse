@@ -1,0 +1,12 @@
+data/
+result/metrics/*.jpg
+__pycache__/
+*.pyc
+.DS_Store
+environment.yml
+environment.yaml
+environment.*.yml
+environment.*.yaml
+conda-env.yml
+conda-env.yaml
+
