@@ -45,14 +45,76 @@ semantic-diffuse/
 - Use explicit `--flag` arguments instead of config-file-driven entry points.
 - Prefer sequential processing and batch size 1 for smoke tests.
 
-## Environment Split
+## Environment Setup
 
 - `graplus` env:
-  - Only for naive composite generation that calls the GraPLUS submodule.
+  - Only for `scripts/00_generate_naive_composites.sh` and the GraPLUS submodule it calls.
 - `semantic-diffuse` env:
   - Everything else in this repo.
 
 Do not mix them.
+
+## 🧩 Setup & Data Requirements
+
+1. Clone with submodule.
+
+```bash
+git clone --recurse-submodules <this-repo-url>
+# or, if you already cloned without it:
+git submodule update --init --recursive
+```
+
+2. Create the two conda environments and use the right one for each stage.
+
+```bash
+conda env create -f graplus/environment.yaml && conda activate graplus
+conda env create -f environment.yaml && conda activate semantic-diffuse
+```
+
+`scripts/00_generate_naive_composites.sh` runs in `graplus`; everything else runs in `semantic-diffuse`.
+
+3. Prepare GraPLUS prerequisites.
+
+See [GraPLUS Data Preparation](graplus/README.md#data-preparation) and [GraPLUS Pre-trained Models](graplus/README.md#pre-trained-models) for the full upstream instructions. The condensed sequence is:
+
+```bash
+cd graplus
+python tool/preprocess.py --data_root /path/to/downloaded/OPA_dataset
+mkdir -p dataset/OPA && mv /path/to/downloaded/OPA_dataset/* dataset/OPA/
+# extract scene graph download to dataset/OPA_SG/
+# extract pretrained checkpoint zip so result/graplus/models/21.pth exists
+./infer_checkpoint.sh eval graplus
+./infer_checkpoint.sh evaluni graplus
+cd ..
+python compose/collect_naive_composites.py
+```
+
+4. Download COCO val2017 and build the FID reference set.
+
+```bash
+mkdir -p data/coco_raw/annotations && cd data/coco_raw
+curl -O http://images.cocodataset.org/zips/val2017.zip
+unzip val2017.zip && rm val2017.zip                         # ~1GB, 5000 images
+curl -O http://images.cocodataset.org/annotations/annotations_trainval2017.zip
+unzip -j annotations_trainval2017.zip "annotations/instances_val2017.json" -d annotations/
+rm annotations_trainval2017.zip                              # instances_val2017.json is ~20MB
+cd ../..
+python eval/build_fid_reference.py --coco_ann data/coco_raw/annotations/instances_val2017.json \
+  --coco_images data/coco_raw/val2017 --out_dir data/coco_fid_ref
+```
+
+5. Let libcom fetch its own model weights on first use.
+
+`PCTNet`, `BargainNet`, and `LBM` are not manually downloaded in this repo. libcom auto-downloads each model's weights into its own installation directory the first time that model class is instantiated, and the first call can take a while. If your connection is slow, you can pre-download the files from [Hugging Face](https://huggingface.co/BCMIZB/Libcom_pretrained_models/tree/main) or [ModelScope](https://modelscope.cn/models/bcmizb/Libcom_pretrained_models/files) and place them in the directory libcom prints during that first automatic download.
+
+Run `python tool/check_setup.py` at any point to see exactly what's missing and the command to fix it.
+
+## Reproducing the pipeline
+
+1. Generate naive composites with GraPLUS.
+2. Harmonize the composites with libcom.
+3. Evaluate the harmonized outputs.
+4. Save results and summaries under `result/metrics/`.
 
 ## Directory Intent
 
@@ -72,13 +134,6 @@ Do not mix them.
   - Local datasets and intermediate files.
 - `result/metrics/`
   - Metric tables, summaries, and small reports.
-
-## Planned Workflow
-
-1. Generate naive composites with GraPLUS.
-2. Harmonize the composites with libcom.
-3. Evaluate the harmonized outputs.
-4. Save results and summaries under `result/metrics/`.
 
 ## TODOs To Fill In Later
 
@@ -143,4 +198,3 @@ If you add metrics later, document:
 - Example commands for each stage.
 - Metric definitions and reporting protocol.
 - A results table for the thesis/paper experiments.
-
