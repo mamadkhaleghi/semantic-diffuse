@@ -34,7 +34,7 @@ placement stage as an external dependency and adds a learned harmonization stage
 ## 🔗 What this builds on
 
 This project builds on [GraPLUS](https://github.com/mamadkhaleghi/GraPLUS) for object placement and
-keeps that stage frozen. In the upstream code, `loader/utils.py::gen_composite_image()` takes the
+keeps that stage pinned to a fixed upstream commit. The `graplus/` submodule is pinned to commit `a109be9c4b186c278929d6e5392f5eb36347b072`, which includes a small upstream fix in `loader/base.py` (correcting the scene-graph directory name to `sg_background_n{num_nodes}`) plus an executable-bit fix for `evaluate.sh`; placement behavior and outputs are otherwise unaffected. In the upstream code, `loader/utils.py::gen_composite_image()` takes the
 predicted relative `(scale, x, y)` placement, optionally crops the foreground by bbox, resizes the
 foreground and mask with `transforms.Resize`, and composites them by NumPy alpha-paste onto the
 background. It is an unmodified resize-and-paste utility, not a learned warp and not a
@@ -256,7 +256,7 @@ Produces `result/metrics/comparison_grid.jpg`, the exact figure embedded in the 
 
 ```mermaid
 flowchart TD
-    a["OPA background + OPA foreground"] --> b["GraPLUS, frozen and unmodified"]
+    a["OPA background + OPA foreground"] --> b["GraPLUS, pinned upstream commit"]
     b --> c["predicted (scale, x, y)"]
     c --> d["gen_composite_image() [unmodified]"]
     d --> e["naive composite"]
