@@ -240,6 +240,18 @@ python3 eval/build_results_table.py
 
 Produces `result/metrics/results_table.md`.
 
+10. Generate the comparison grid (env: `semantic-diffuse`)
+
+```bash
+python tool/make_comparison_grid.py --stems 1123_1088202_414401_134_288_362_345,\
+1147_2175259_257958_101_151_377_322,1841_157189_15016_250_143_114_184,\
+887_1078236_379285_218_279_159_160,2422_704378_78478_251_325_179_95,\
+568_159573_580029_193_272_230_60,2553_1056828_298623_203_167_202_183 \
+--out_path result/metrics/comparison_grid.jpg
+```
+
+Produces `result/metrics/comparison_grid.jpg`, the exact figure embedded in the Results section below.
+
 ## 🔧 Pipeline Overview
 
 ```mermaid
