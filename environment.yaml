@@ -1,0 +1,30 @@
+# conda env create -f environment.yaml && conda activate semantic-diffuse
+#
+# This environment is completely separate from GraPLUS's `graplus` env
+# (Python 3.8 / PyTorch 2.4.1). Do not merge them, and do not edit the
+# GraPLUS env files to "help" this one.
+#
+# Important: do not add a manual torch/cuda pin here.
+# Let `pip install libcom` resolve libcom's own dependency stack so the
+# PyTorch/CUDA choice stays aligned with libcom upstream instead of being
+# frozen by hand.
+
+name: semantic-diffuse
+channels:
+  - pytorch
+  - defaults
+  - conda-forge
+
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - libcom
+      - pytorch-fid
+      - lpips
+      - flask
+      - pandas
+      - opencv-python
+      - tqdm
+      - pycocotools
+

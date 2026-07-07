@@ -1,12 +1,11 @@
 data/
 checkpoints/
+.agents/
+.codex/
 result/metrics/*.jpg
+!result/metrics/comparison_grid.jpg
 __pycache__/
 *.pyc
 .DS_Store
-environment.yml
-environment.yaml
-environment.*.yml
-environment.*.yaml
 conda-env.yml
 conda-env.yaml

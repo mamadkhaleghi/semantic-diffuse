@@ -39,6 +39,7 @@ predicted relative `(scale, x, y)` placement, optionally crops the foreground by
 foreground and mask with `transforms.Resize`, and composites them by NumPy alpha-paste onto the
 background. It is an unmodified resize-and-paste utility, not a learned warp and not a
 `grid_sample`-based renderer.
+GraPLUS does also contain a separate differentiable `grid_sample` path in `models/graplus/model.py::gen_blend()`, but that branch is used only during GraPLUS's own training when `is_train=True` to compute training losses; the inference-time composites saved to `result/.../images/` and copied into `data/naive/` still come from `loader/utils.py::gen_composite_image()`, which is the only rendering path this repository depends on.
 
 OPA composite images are naive composites. They are not harmonized. FID against OPA composites
 therefore measures similarity to the naive baseline, not harmonization quality.
@@ -61,7 +62,11 @@ The goal of this repo is to:
 ```text
 semantic-diffuse/
   .gitignore
+  .gitmodules
+  LICENSE
   README.md
+  environment.yaml
+  checkpoints/
   compose/
   harmonize/
   eval/
@@ -69,6 +74,7 @@ semantic-diffuse/
   scripts/
   data/
   result/
+    debug/
     metrics/
   graplus/   # git submodule
 ```
@@ -78,7 +84,9 @@ semantic-diffuse/
 - `eval/`: `build_fid_reference.py`, `build_results_table.py`, `dual_fid.py`, `harmony_score.py`, `resize_for_fid.py`, plus local `__pycache__/` files from running them.
 - `tool/`: `check_setup.py`, plus local `__pycache__/` files from running it.
 - `scripts/`: `00_generate_naive_composites.sh`, `01_harmonize_pctnet.sh`, `02_harmonize_lbm.sh`, `03_harmony_score.sh`, `04_dual_fid.sh`.
-- `data/`: currently holds `naive/`, `coco_raw/`, `coco_fid_ref/`, and `harmonized/pctnet/eval/`; `harmonized/lbm/` is still empty.
+- `checkpoints/`: currently holds `libcom/pretrained_models/` with `BargainNet.pth`, `PCTNet.pth`, `IdentityLUT33.txt`, and a local `.cache/` directory.
+- `data/`: currently holds `naive/`, `coco_raw/`, `coco_fid_ref/`, and `harmonized/pctnet/eval/`; `harmonized/lbm/` is still empty because no persisted LBM probe log exists in the repo and a re-run of `python harmonize/probe_lbm_memory.py` in the current environment failed before the VRAM check with `ModuleNotFoundError: No module named 'cv2'`, so LBM was not run here and PCTNet alone remains the complete required Core baseline for this project's scope. The original project's optional human preference study is also deliberately excluded from this v0.1-core release so the evaluation protocol stays fully automated and reproducible without human raters; the reference-free harmony score and dual-FID protocol are the quantitative substitute.
+- `result/debug/`: currently holds `pctnet_mask_crops/`, tracked crop-level visual debug images for the naive-versus-PCTNet comparisons.
 - `result/metrics/`: `harmony_score.csv`, `dual_fid.csv`, `results_table.md`, `comparison_grid.jpg`, and `.gitkeep`.
 - `graplus/`: upstream submodule kept read-only in this repo.
 
@@ -242,10 +250,16 @@ flowchart TD
     d --> e["naive composite"]
     e --> f["PCTNet"]
     f --> g["harmonized composite"]
-    g --> h["evaluation (harmony score + legacy FID + real-photo FID + LPIPS)"]
+    g --> h["evaluation (harmony score + legacy FID + real-photo FID)"]
+    b --> i["GraPLUS evaluni outputs"]
+    i --> j["LPIPS baseline (unchanged)"]
+    e -. optional, not run in v0.1-core .-> k["LBM branch"]
 ```
 
 ## 📊 Results
+
+No persisted LBM probe log exists in the repo, and a re-run of `python harmonize/probe_lbm_memory.py` in the current environment failed before the VRAM check with `ModuleNotFoundError: No module named 'cv2'`, so LBM was not run here and PCTNet alone remains the complete required Core baseline for this project's scope.
+The original project's optional human preference study is deliberately excluded from this v0.1-core release so the evaluation protocol stays fully automated and reproducible without human raters; the reference-free harmony score and dual-FID protocol are the quantitative substitute.
 
 Current contents of `result/metrics/results_table.md`:
 
@@ -262,6 +276,7 @@ No placeholder rows are present in the current table.
 ## 🖼️ Harmonization effect: small and image-dependent
 
 PCTNet harmonization has a small, image-dependent effect: mean harmony-score delta +0.0023, and only 50.6% of images improved.
+Real-photo FID also did not improve after PCTNet harmonization, moving from 102.5106 on the naive composites to 104.4659 after harmonization. The most defensible reading is not that the overall pipeline is invalid, but that this particular off-the-shelf, generic harmonizer is not specialized to the specific hard-edged resize-and-paste artifact produced by this repo's own `gen_composite_image()` step; that leaves a domain-adapted approach, such as training a small adapter on that artifact style, as the natural next question to test rather than a conclusion that it would necessarily succeed.
 
 ![Naive vs PCTNet comparison across best/worst/median/random cases](result/metrics/comparison_grid.jpg)
 
@@ -286,6 +301,17 @@ OPA's own composite reference images are naive, unharmonized pastes, so FID agai
 OPA does not provide valid per-pair harmonization ground truth because the foreground and background always come from two different real photos. Every metric here is therefore either reference-free, like harmony score, or measured against an imperfect or mismatched reference, like legacy FID against naive OPA composites and real-photo FID against a COCO subset.
 
 ## 🖊️ Citation
+
+This project's OPA test-set composites and placement metrics come from the OPA dataset; if you use them, please also cite:
+
+```bibtex
+@article{liu2021OPA,
+  title={OPA: Object Placement Assessment Dataset},
+  author={Liu, Liu and Liu, Zhenchen and Zhang, Bo and Li, Jiangtong and Niu, Li and Liu, Qingyang and Zhang, Liqing},
+  journal={arXiv preprint arXiv:2107.01889},
+  year={2021}
+}
+```
 
 If you find **GraPLUS** useful, please cite our paper:
 
