@@ -31,6 +31,7 @@ placement stage as an external dependency and adds a learned harmonization stage
 - [Project Status](#-project-status)
 - [Citation](#-citation)
 - [Contact](#-contact)
+- [Citation as portfolio item](#-citation-as-portfolio-item)
 
 ## 🔗 What this builds on
 
@@ -43,6 +44,11 @@ background. It is an unmodified resize-and-paste utility, not a learned warp and
 
 OPA composite images are naive composites. They are not harmonized. FID against OPA composites
 therefore measures similarity to the naive baseline, not harmonization quality.
+
+License note: the `semantic-diffuse` code in this repository is MIT-licensed; `graplus/` still ships
+without an explicit license file in its root, so treat it as all rights reserved by default and see
+the upstream repo for any updates; `libcom` is Apache-2.0; the OPA dataset has its own citation
+requirement, already covered in the Citation section.
 
 ## 🎯 Goal
 
@@ -312,10 +318,9 @@ OPA does not provide valid per-pair harmonization ground truth because the foreg
 - [x] Step 5: LPIPS eval
 - [x] Step 6: build results table
 - [x] comparison grid
-- [ ] human preference study
 - [ ] final README polish
-- [ ] LICENSE
-- [ ] CV line
+- [x] LICENSE
+- [x] CV line
 
 ## 🖊️ Citation
 
@@ -364,3 +369,7 @@ If you have any technical questions or suggestions, please open a new issue or f
 
 - Mir Mohammad Khaleghi (m.khaleghi@ec.iut.ac.ir, mamadkhaleghi1994@gmail.com)
 - Mehran Safayani (safayani@iut.ac.ir) - Corresponding author
+
+## 🧾 Citation as portfolio item
+
+\item \href{https://github.com/mamadkhaleghi/semantic-diffuse}{\textbf{SemanticDiffuse: Learned Harmonization for Semantic Object Placement}} -- Sequel to published thesis (GraPLUS); integrated pretrained image-harmonization models into GraPLUS's placement pipeline and designed a reference-set-aware evaluation protocol (dual FID, no-reference harmony scoring) after identifying that the standard OPA benchmark's composite images are themselves unharmonized. \textit{PyTorch, libcom, Diffusers}
