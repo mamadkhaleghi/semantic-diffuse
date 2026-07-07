@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from libcom import ImageHarmonizationModel
+from libcom_compat import get_lbm_unavailable_message
 
 
 def main():
@@ -14,9 +14,16 @@ def main():
     images_dir = naive_dir / "images"
     masks_dir = naive_dir / "masks"
 
+    lbm_unavailable_message = get_lbm_unavailable_message()
+    if lbm_unavailable_message is not None:
+        print(lbm_unavailable_message)
+        return
+
     if not torch.cuda.is_available():
         print("Warning: CUDA is not available; cannot probe LBM memory on GPU.")
         return
+
+    from libcom import ImageHarmonizationModel
 
     img_paths = sorted(glob(str(images_dir / "*.jpg")))
     if len(img_paths) == 0:

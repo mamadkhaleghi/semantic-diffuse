@@ -40,6 +40,18 @@ def _prepare_libcom_imports():
     return libcom_dir
 
 
+def get_lbm_unavailable_message():
+    libcom_dir = _real_libcom_dir()
+    lbm_dir = libcom_dir / "image_harmonization" / "source" / "src" / "lbm"
+    if lbm_dir.exists():
+        return None
+    return (
+        "Warning: LBM cannot be probed in this environment because the installed libcom package "
+        f"is missing {lbm_dir}. The broken import is "
+        "'libcom.image_harmonization.source.src.lbm.inference'."
+    )
+
+
 def _download_pretrained_model(weight_path):
     weight_path = Path(weight_path)
     if weight_path.exists():
