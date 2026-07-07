@@ -204,6 +204,24 @@ Current contents of `result/metrics/results_table.md`:
 
 No placeholder rows are present in the current table.
 
+## Harmonization effect: small and image-dependent
+
+PCTNet harmonization has a small, image-dependent effect: mean harmony-score delta +0.0023, and only 50.6% of images improved.
+
+![Naive vs PCTNet comparison across best/worst/median/random cases](result/metrics/comparison_grid.jpg)
+
+| Case | Stem | Δ harmony score |
+|---|---|---:|
+| Best | 1123_1088202_414401_134_288_362_345 | +0.2465 |
+| Worst | 1147_2175259_257958_101_151_377_322 | -0.1723 |
+| Median | 1841_157189_15016_250_143_114_184 | +0.0001 |
+| Random | 887_1078236_379285_218_279_159_160 | -0.0324 |
+| Random | 2422_704378_78478_251_325_179_95 | +0.0011 |
+| Random | 568_159573_580029_193_272_230_60 | -0.0030 |
+| Random | 2553_1056828_298623_203_167_202_183 | -0.0016 |
+
+The best and worst cases span roughly 0.42 harmony-score points apart (+0.2465 to -0.1723), which is the concrete shape behind the small mean delta reported above — most images sit near zero while a minority swing strongly in either direction.
+
 ## Why two FIDs, and why LPIPS doesn't move
 
 OPA's own composite reference images are naive, unharmonized pastes, so FID against them measures closeness to an already-unharmonized distribution rather than realism. The COCO-subset FID is the one that answers the question "does this look like a real photo". LPIPS is inherited unchanged from GraPLUS because this project changes appearance, not placement, so a stable LPIPS number is a placement sanity check, not something to optimize.
