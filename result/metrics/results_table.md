@@ -1,0 +1,7 @@
+| metric | computed on | what it tells you | how to use it | value |
+| --- | --- | --- | --- | --- |
+| Placement metrics (Mean IoU / Center Distance / Scale Ratio / % > 50 IoU) | GraPLUS OPA test split (thesis citation, not recomputed) | cited unchanged from thesis — this project doesn't touch placement | Use as a placement sanity baseline only; do not attribute changes to harmonization | Mean IoU 0.921; Center Distance 0.203; Scale Ratio 141.77; %>50 IoU 16.5% |
+| LPIPS (Variety) | graplus/result/graplus/evaluni/21/ | placement diversity sanity check from the unchanged GraPLUS baseline | Treat as a stability check; this sequel should not be expected to move it | 0.054 ± 0.003281 |
+| Harmony score | paired before/after composites and shared masks | how much the harmonizer improves libcom's harmony scorer | Higher after and positive delta are better on the same composites | mean_before=0.470850, mean_after=0.473199, mean_delta=0.002348, improved=50.6% |
+| Dual FID | data/naive/eval/images | legacy FID compares to the unharmonized OPA reference; real-photo FID measures photorealism | Use legacy FID as a compatibility check and real-photo FID as the actual harmonization target | legacy=28.7390, real_photo=102.5106 |
+| Dual FID | data/harmonized/pctnet/eval/images | legacy FID compares to the unharmonized OPA reference; real-photo FID measures photorealism | Use legacy FID as a compatibility check and real-photo FID as the actual harmonization target | legacy=28.5989, real_photo=104.4659 |
