@@ -1,11 +1,11 @@
-![semantic-diffuse banner](.images/banner.png)
-
 # semantic-diffuse
 
 [![Python 3.10.20](https://img.shields.io/badge/python-3.10.20-blue.svg)](environment.yaml)
 [![PyTorch 2.6.0](https://img.shields.io/badge/pytorch-2.6.0-orange.svg)](https://pytorch.org/)
 [![libcom 0.1.7](https://img.shields.io/badge/libcom-0.1.7-green.svg)](https://github.com/bcmi/libcom)
 [![GraPLUS Python 3.8.20](https://img.shields.io/badge/graplus_python-3.8.20-blue.svg)](graplus/environment.yaml)
+
+**Status:** Core tier complete (`v0.1-core`).
 
 `semantic-diffuse` is a standalone sequel to GraPLUS.
 
@@ -17,18 +17,16 @@ placement stage as an external dependency and adds a learned harmonization stage
 
 - [What this builds on](#-what-this-builds-on)
 - [Goal](#-goal)
-- [Current Skeleton](#-current-skeleton)
+- [Directory Structure](#-directory-structure)
 - [Repository Rules](#-repository-rules)
 - [Environment Setup](#-environment-setup)
 - [Setup & Data Requirements](#-setup--data-requirements)
 - [Reproducing the pipeline](#-reproducing-the-pipeline)
 - [Pipeline Overview](#-pipeline-overview)
-- [Results (steps 1-10)](#-results-steps-1-10)
+- [Results](#-results)
 - [Harmonization effect: small and image-dependent](#-harmonization-effect-small-and-image-dependent)
 - [Why two FIDs, and why LPIPS doesn't move](#-why-two-fids-and-why-lpips-doesnt-move)
 - [Limitations](#-limitations)
-- [Directory Intent](#-directory-intent)
-- [Project Status](#-project-status)
 - [Citation](#-citation)
 - [Contact](#-contact)
 - [Citation as portfolio item](#-citation-as-portfolio-item)
@@ -45,7 +43,7 @@ background. It is an unmodified resize-and-paste utility, not a learned warp and
 OPA composite images are naive composites. They are not harmonized. FID against OPA composites
 therefore measures similarity to the naive baseline, not harmonization quality.
 
-License note: the `semantic-diffuse` code in this repository is MIT-licensed; `graplus/` still ships
+License note: the `semantic-diffuse` code in this repository is [MIT-licensed](LICENSE); `graplus/` still ships
 without an explicit license file in its root, so treat it as all rights reserved by default and see
 the upstream repo for any updates; `libcom` is Apache-2.0; the OPA dataset has its own citation
 requirement, already covered in the Citation section.
@@ -58,7 +56,7 @@ The goal of this repo is to:
 2. Apply learned harmonization to the resulting composite image.
 3. Evaluate harmonization with metrics that are explicit about the reference set being used.
 
-## 🗂️ Current Skeleton
+## 🗂️ Directory Structure
 
 ```text
 semantic-diffuse/
@@ -68,13 +66,21 @@ semantic-diffuse/
   harmonize/
   eval/
   tool/
-  human_study/
   scripts/
   data/
   result/
     metrics/
   graplus/   # git submodule
 ```
+
+- `compose/`: `collect_naive_composites.py`, plus local `__pycache__/` files from running it.
+- `harmonize/`: `libcom_compat.py`, `probe_lbm_memory.py`, `run_harmonization.py`, plus local `__pycache__/` files from running them.
+- `eval/`: `build_fid_reference.py`, `build_results_table.py`, `dual_fid.py`, `harmony_score.py`, `resize_for_fid.py`, plus local `__pycache__/` files from running them.
+- `tool/`: `check_setup.py`, plus local `__pycache__/` files from running it.
+- `scripts/`: `00_generate_naive_composites.sh`, `01_harmonize_pctnet.sh`, `02_harmonize_lbm.sh`, `03_harmony_score.sh`, `04_dual_fid.sh`.
+- `data/`: currently holds `naive/`, `coco_raw/`, `coco_fid_ref/`, and `harmonized/pctnet/eval/`; `harmonized/lbm/` is still empty.
+- `result/metrics/`: `harmony_score.csv`, `dual_fid.csv`, `results_table.md`, `comparison_grid.jpg`, and `.gitkeep`.
+- `graplus/`: upstream submodule kept read-only in this repo.
 
 ## 📏 Repository Rules
 
@@ -151,7 +157,7 @@ Run `python tool/check_setup.py` at any point to see exactly what's missing and 
 
 Run `python tool/check_setup.py` first — it tells you exactly which of the above you're missing and the fix command for each.
 
-1. Step 0 (env: `graplus`)
+1. Generate naive composites (env: `graplus`)
 
 ```bash
 ./scripts/00_generate_naive_composites.sh
@@ -159,7 +165,7 @@ Run `python tool/check_setup.py` first — it tells you exactly which of the abo
 
 Produces `graplus/result/graplus/{eval,evaluni}/21/...`.
 
-2. Step 0b (either env)
+2. Collect naive composites (either env)
 
 ```bash
 python compose/collect_naive_composites.py
@@ -167,7 +173,7 @@ python compose/collect_naive_composites.py
 
 Produces `data/naive/eval/` and `data/naive/evaluni/`.
 
-3. Step 1 (env: `semantic-diffuse`)
+3. Harmonize with PCTNet (env: `semantic-diffuse`)
 
 ```bash
 ./scripts/01_harmonize_pctnet.sh
@@ -175,7 +181,7 @@ Produces `data/naive/eval/` and `data/naive/evaluni/`.
 
 Produces `data/harmonized/pctnet/eval/images/`.
 
-4. Step 1-opt (env: `semantic-diffuse`)
+4. Probe and optionally run LBM (env: `semantic-diffuse`)
 
 ```bash
 python harmonize/probe_lbm_memory.py
@@ -185,7 +191,7 @@ python harmonize/probe_lbm_memory.py
 
 Produces `data/harmonized/lbm/eval/images/` for the optional LBM baseline subset.
 
-5. Step 2 (env: `semantic-diffuse`)
+5. Compute harmony score (env: `semantic-diffuse`)
 
 ```bash
 ./scripts/03_harmony_score.sh
@@ -193,7 +199,7 @@ Produces `data/harmonized/lbm/eval/images/` for the optional LBM baseline subset
 
 Produces `result/metrics/harmony_score.csv`.
 
-6. Step 3 (env: `semantic-diffuse`)
+6. Build the real-photo FID reference (env: `semantic-diffuse`)
 
 ```bash
 python eval/build_fid_reference.py --coco_ann data/coco_raw/annotations/instances_val2017.json \
@@ -202,7 +208,7 @@ python eval/build_fid_reference.py --coco_ann data/coco_raw/annotations/instance
 
 Produces `data/coco_fid_ref/`, a one-time real-photo FID reference that gets reused across FID runs.
 
-7. Step 4 (env: `semantic-diffuse`)
+7. Compute dual FID metrics (env: `semantic-diffuse`)
 
 ```bash
 ./scripts/04_dual_fid.sh
@@ -210,7 +216,7 @@ Produces `data/coco_fid_ref/`, a one-time real-photo FID reference that gets reu
 
 Produces `result/metrics/dual_fid.csv`.
 
-8. Step 5 (env: `graplus`)
+8. Run LPIPS evaluation (env: `graplus`)
 
 ```bash
 cd graplus && ./evaluate.sh graplus 21 lpips && cd ..
@@ -218,7 +224,7 @@ cd graplus && ./evaluate.sh graplus 21 lpips && cd ..
 
 Produces the LPIPS row in `graplus/result/graplus/eval_metrics_graplus.csv`.
 
-9. Step 6 (env: `semantic-diffuse`)
+9. Build the results table (env: `semantic-diffuse`)
 
 ```bash
 python3 eval/build_results_table.py
@@ -228,36 +234,21 @@ Produces `result/metrics/results_table.md`.
 
 ## 🔧 Pipeline Overview
 
-```text
-OPA background + OPA foreground
-            |
-            v
-   [GraPLUS, frozen and unmodified]
-            |
-            v
-   predicted (scale, x, y)
-            |
-            v
-gen_composite_image() [unmodified resize + NumPy alpha-paste]
-            |
-            v
-      naive composite
-            |
-            v
-          PCTNet
-            |
-            v
-   harmonized composite
-            |
-            v
-evaluation: harmony score + legacy FID + real-photo FID + LPIPS
+```mermaid
+flowchart TD
+    a["OPA background + OPA foreground"] --> b["GraPLUS, frozen and unmodified"]
+    b --> c["predicted (scale, x, y)"]
+    c --> d["gen_composite_image() [unmodified]"]
+    d --> e["naive composite"]
+    e --> f["PCTNet"]
+    f --> g["harmonized composite"]
+    g --> h["evaluation (harmony score + legacy FID + real-photo FID + LPIPS)"]
 ```
 
-## 📊 Results (steps 1-10)
+## 📊 Results
 
 Current contents of `result/metrics/results_table.md`:
 
-```markdown
 | metric | computed on | what it tells you | how to use it | value |
 | --- | --- | --- | --- | --- |
 | Placement metrics (Mean IoU / Center Distance / Scale Ratio / % > 50 IoU) | GraPLUS OPA test split (thesis citation, not recomputed) | cited unchanged from thesis — this project doesn't touch placement | Use as a placement sanity baseline only; do not attribute changes to harmonization | Mean IoU 0.921; Center Distance 0.203; Scale Ratio 141.77; %>50 IoU 16.5% |
@@ -265,7 +256,6 @@ Current contents of `result/metrics/results_table.md`:
 | Harmony score | paired before/after composites and shared masks | how much the harmonizer improves libcom's harmony scorer | Higher after and positive delta are better on the same composites | mean_before=0.470850, mean_after=0.473199, mean_delta=0.002348, improved=50.6% |
 | Dual FID | data/naive/eval/images | legacy FID compares to the unharmonized OPA reference; real-photo FID measures photorealism | Use legacy FID as a compatibility check and real-photo FID as the actual harmonization target | legacy=28.7390, real_photo=102.5106 |
 | Dual FID | data/harmonized/pctnet/eval/images | legacy FID compares to the unharmonized OPA reference; real-photo FID measures photorealism | Use legacy FID as a compatibility check and real-photo FID as the actual harmonization target | legacy=28.5989, real_photo=104.4659 |
-```
 
 No placeholder rows are present in the current table.
 
@@ -294,33 +284,6 @@ OPA's own composite reference images are naive, unharmonized pastes, so FID agai
 ## ⚠️ Limitations
 
 OPA does not provide valid per-pair harmonization ground truth because the foreground and background always come from two different real photos. Every metric here is therefore either reference-free, like harmony score, or measured against an imperfect or mismatched reference, like legacy FID against naive OPA composites and real-photo FID against a COCO subset.
-
-## 🗃️ Directory Intent
-
-- `compose/`: `collect_naive_composites.py`, plus local `__pycache__/` files from running it.
-- `harmonize/`: `libcom_compat.py`, `probe_lbm_memory.py`, `run_harmonization.py`, plus local `__pycache__/` files from running them.
-- `eval/`: `build_fid_reference.py`, `build_results_table.py`, `dual_fid.py`, `harmony_score.py`, `resize_for_fid.py`, plus local `__pycache__/` files from running them.
-- `tool/`: `check_setup.py`, plus local `__pycache__/` files from running it.
-- `human_study/`: Out of scope for this project's Core tier — not used.
-- `scripts/`: `00_generate_naive_composites.sh`, `01_harmonize_pctnet.sh`, `02_harmonize_lbm.sh`, `03_harmony_score.sh`, `04_dual_fid.sh`.
-- `data/`: currently holds `naive/`, `coco_raw/`, `coco_fid_ref/`, and `harmonized/pctnet/eval/`; `harmonized/lbm/` is still empty.
-- `result/metrics/`: `harmony_score.csv`, `dual_fid.csv`, `results_table.md`, and `.gitkeep`.
-
-## ✅ Project Status
-
-- [x] Step 0: generate naive composites
-- [x] Step 0b: collect naive composites
-- [x] Step 1: harmonize PCTNet
-- [x] Step 1-opt: probe LBM memory
-- [x] Step 2: harmony score
-- [x] Step 3: build FID reference
-- [x] Step 4: dual FID
-- [x] Step 5: LPIPS eval
-- [x] Step 6: build results table
-- [x] comparison grid
-- [ ] final README polish
-- [x] LICENSE
-- [x] CV line
 
 ## 🖊️ Citation
 
@@ -372,4 +335,6 @@ If you have any technical questions or suggestions, please open a new issue or f
 
 ## 🧾 Citation as portfolio item
 
+```latex
 \item \href{https://github.com/mamadkhaleghi/semantic-diffuse}{\textbf{SemanticDiffuse: Learned Harmonization for Semantic Object Placement}} -- Sequel to published thesis (GraPLUS); integrated pretrained image-harmonization models into GraPLUS's placement pipeline and designed a reference-set-aware evaluation protocol (dual FID, no-reference harmony scoring) after identifying that the standard OPA benchmark's composite images are themselves unharmonized. \textit{PyTorch, libcom, Diffusers}
+```
