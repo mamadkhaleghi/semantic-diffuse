@@ -111,90 +111,161 @@ Run `python tool/check_setup.py` at any point to see exactly what's missing and 
 
 ## Reproducing the pipeline
 
-1. Generate naive composites with GraPLUS.
-2. Harmonize the composites with libcom.
-3. Evaluate the harmonized outputs.
-4. Save results and summaries under `result/metrics/`.
+Run `python tool/check_setup.py` first — it tells you exactly which of the above you're missing and the fix command for each.
+
+1. Step 0 (env: `graplus`)
+
+```bash
+./scripts/00_generate_naive_composites.sh
+```
+
+Produces `graplus/result/graplus/{eval,evaluni}/21/...`.
+
+2. Step 0b (either env)
+
+```bash
+python compose/collect_naive_composites.py
+```
+
+Produces `data/naive/eval/` and `data/naive/evaluni/`.
+
+3. Step 1 (env: `semantic-diffuse`)
+
+```bash
+./scripts/01_harmonize_pctnet.sh
+```
+
+Produces `data/harmonized/pctnet/eval/images/`.
+
+4. Step 1-opt (env: `semantic-diffuse`)
+
+```bash
+python harmonize/probe_lbm_memory.py
+# then, only if it does not warn:
+./scripts/02_harmonize_lbm.sh
+```
+
+Produces `data/harmonized/lbm/eval/images/` for the optional LBM baseline subset.
+
+5. Step 2 (env: `semantic-diffuse`)
+
+```bash
+./scripts/03_harmony_score.sh
+```
+
+Produces `result/metrics/harmony_score.csv`.
+
+6. Step 3 (env: `semantic-diffuse`)
+
+```bash
+python eval/build_fid_reference.py --coco_ann data/coco_raw/annotations/instances_val2017.json \
+  --coco_images data/coco_raw/val2017 --out_dir data/coco_fid_ref
+```
+
+Produces `data/coco_fid_ref/`, a one-time real-photo FID reference that gets reused across FID runs.
+
+7. Step 4 (env: `semantic-diffuse`)
+
+```bash
+./scripts/04_dual_fid.sh
+```
+
+Produces `result/metrics/dual_fid.csv`.
+
+8. Step 5 (env: `graplus`)
+
+```bash
+cd graplus && ./evaluate.sh graplus 21 lpips && cd ..
+```
+
+Produces the LPIPS row in `graplus/result/graplus/eval_metrics_graplus.csv`.
+
+9. Step 6 (env: `semantic-diffuse`)
+
+```bash
+python3 eval/build_results_table.py
+```
+
+Produces `result/metrics/results_table.md`.
+
+## Results (steps 1-10)
+
+Current contents of `result/metrics/results_table.md`:
+
+```markdown
+| metric | computed on | what it tells you | how to use it | value |
+| --- | --- | --- | --- | --- |
+| Placement metrics (Mean IoU / Center Distance / Scale Ratio / % > 50 IoU) | GraPLUS OPA test split (thesis citation, not recomputed) | cited unchanged from thesis — this project doesn't touch placement | Use as a placement sanity baseline only; do not attribute changes to harmonization | Mean IoU 0.921; Center Distance 0.203; Scale Ratio 141.77; %>50 IoU 16.5% |
+| LPIPS (Variety) | graplus/result/graplus/evaluni/21/ | placement diversity sanity check from the unchanged GraPLUS baseline | Treat as a stability check; this sequel should not be expected to move it | 0.054 ± 0.003281 |
+| Harmony score | paired before/after composites and shared masks | how much the harmonizer improves libcom's harmony scorer | Higher after and positive delta are better on the same composites | mean_before=0.470850, mean_after=0.473199, mean_delta=0.002348, improved=50.6% |
+| Dual FID | data/naive/eval/images | legacy FID compares to the unharmonized OPA reference; real-photo FID measures photorealism | Use legacy FID as a compatibility check and real-photo FID as the actual harmonization target | legacy=28.7390, real_photo=102.5106 |
+| Dual FID | data/harmonized/pctnet/eval/images | legacy FID compares to the unharmonized OPA reference; real-photo FID measures photorealism | Use legacy FID as a compatibility check and real-photo FID as the actual harmonization target | legacy=28.5989, real_photo=104.4659 |
+```
+
+No placeholder rows are present in the current table.
+
+## Why two FIDs, and why LPIPS doesn't move
+
+OPA's own composite reference images are naive, unharmonized pastes, so FID against them measures closeness to an already-unharmonized distribution rather than realism. The COCO-subset FID is the one that answers the question "does this look like a real photo". LPIPS is inherited unchanged from GraPLUS because this project changes appearance, not placement, so a stable LPIPS number is a placement sanity check, not something to optimize.
+
+## Limitations
+
+OPA does not provide valid per-pair harmonization ground truth because the foreground and background always come from two different real photos. Every metric here is therefore either reference-free, like harmony score, or measured against an imperfect or mismatched reference, like legacy FID against naive OPA composites and real-photo FID against a COCO subset.
 
 ## Directory Intent
 
-- `compose/`
-  - Placeholder for composition helpers or generated composite assets.
-- `harmonize/`
-  - Placeholder for harmonization runners, wrappers, or outputs.
-- `eval/`
-  - Placeholder for evaluation scripts and metric implementations.
-- `tool/`
-  - Placeholder for small utilities used across the project.
-- `human_study/`
-  - Placeholder for UI, study assets, or annotation instructions.
-- `scripts/`
-  - Shell or Python entry points for the pipeline.
-- `data/`
-  - Local datasets and intermediate files.
-- `result/metrics/`
-  - Metric tables, summaries, and small reports.
+- `compose/`: `collect_naive_composites.py`, plus local `__pycache__/` files from running it.
+- `harmonize/`: `libcom_compat.py`, `probe_lbm_memory.py`, `run_harmonization.py`, plus local `__pycache__/` files from running them.
+- `eval/`: `build_fid_reference.py`, `build_results_table.py`, `dual_fid.py`, `harmony_score.py`, `resize_for_fid.py`, plus local `__pycache__/` files from running them.
+- `tool/`: `check_setup.py`, plus local `__pycache__/` files from running it.
+- `human_study/`: not yet populated - see Project Status.
+- `scripts/`: `00_generate_naive_composites.sh`, `01_harmonize_pctnet.sh`, `02_harmonize_lbm.sh`, `03_harmony_score.sh`, `04_dual_fid.sh`.
+- `data/`: currently holds `naive/`, `coco_raw/`, `coco_fid_ref/`, and `harmonized/pctnet/eval/`; `harmonized/lbm/` is still empty.
+- `result/metrics/`: `harmony_score.csv`, `dual_fid.csv`, `results_table.md`, and `.gitkeep`.
 
-## TODOs To Fill In Later
+## Project Status
 
-### Data Paths
+- [x] Step 0: generate naive composites
+- [x] Step 0b: collect naive composites
+- [x] Step 1: harmonize PCTNet
+- [x] Step 1-opt: probe LBM memory
+- [x] Step 2: harmony score
+- [x] Step 3: build FID reference
+- [x] Step 4: dual FID
+- [x] Step 5: LPIPS eval
+- [x] Step 6: build results table
+- [x] comparison grid
+- [ ] human preference study
+- [ ] final README polish
+- [ ] LICENSE
+- [ ] CV line
 
-- `TODO: path to the OPA dataset`
-- `TODO: path to generated naive composites`
-- `TODO: path to harmonized outputs`
-- `TODO: path to any human-study assets`
+## Citation
 
-### Run Commands
+If you find **GraPLUS** useful, please cite our paper:
 
-- `TODO: command for generating naive composites`
-- `TODO: command for harmonizing composites`
-- `TODO: command for running inference`
-- `TODO: command for running evaluation`
-- `TODO: command for smoke-testing a small subset with --limit N`
+```bibtex
+@article{khaleghi2025graplus,
+  title={GraPLUS: Graph-based Placement Using Semantics for image composition},
+  author={Khaleghi, Mir Mohammad and Safayani, Mehran and Mirzaei, Abdolreza},
+  journal={Computer Vision and Image Understanding},
+  volume={259},
+  pages={104427},
+  year={2025},
+  month={September},
+  publisher={Elsevier},
+  doi={10.1016/j.cviu.2025.104427},
+  url={https://www.sciencedirect.com/science/article/abs/pii/S107731422500150X}
+}
+```
 
-### Training
+**arXiv preprint version:**
 
-If you add any trainable component later, document:
-
-- `TODO: training entry point`
-- `TODO: training data location`
-- `TODO: checkpoint save path`
-- `TODO: resume command`
-- `TODO: GPU and batch-size expectations`
-
-### Testing
-
-If you add tests later, document:
-
-- `TODO: unit test command`
-- `TODO: integration test command`
-- `TODO: small validation subset`
-- `TODO: expected outputs`
-
-### Inference
-
-If you add an inference script later, document:
-
-- `TODO: inference command`
-- `TODO: input directory`
-- `TODO: output directory`
-- `TODO: model checkpoint path`
-- `TODO: supported flags`
-
-### Evaluation
-
-If you add metrics later, document:
-
-- `TODO: exact reference set used for FID`
-- `TODO: whether the reference is harmonized or naive`
-- `TODO: CSV column names`
-- `TODO: summary table location`
-- `TODO: figure export location`
-
-## Suggested README Additions For Later
-
-- Full setup instructions for the `semantic-diffuse` env.
-- Exact dataset preparation steps.
-- Example commands for each stage.
-- Metric definitions and reporting protocol.
-- A results table for the thesis/paper experiments.
+```bibtex
+@article{khaleghi2025graplus_arxiv,
+  title={GraPLUS: Graph-based Placement Using Semantics for Image Composition},
+  author={Khaleghi, Mir Mohammad and Safayani, Mehran and Mirzaei, Abdolreza},
+  journal={arXiv preprint arXiv:2503.15761},
+  year={2025}
+}
+```
