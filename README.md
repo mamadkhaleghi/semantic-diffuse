@@ -1,4 +1,11 @@
+![semantic-diffuse banner](.images/banner.png)
+
 # semantic-diffuse
+
+[![Python 3.10.20](https://img.shields.io/badge/python-3.10.20-blue.svg)](environment.yaml)
+[![PyTorch 2.6.0](https://img.shields.io/badge/pytorch-2.6.0-orange.svg)](https://pytorch.org/)
+[![libcom 0.1.7](https://img.shields.io/badge/libcom-0.1.7-green.svg)](https://github.com/bcmi/libcom)
+[![GraPLUS Python 3.8.20](https://img.shields.io/badge/graplus_python-3.8.20-blue.svg)](graplus/environment.yaml)
 
 `semantic-diffuse` is a standalone sequel to GraPLUS.
 
@@ -6,7 +13,38 @@ GraPLUS predicts where to place a foreground object, then renders a naive compos
 `loader/utils.py::gen_composite_image()` from the `graplus/` submodule. This repository keeps that
 placement stage as an external dependency and adds a learned harmonization stage on top.
 
-## Goal
+## 📑 Table of Contents
+
+- [What this builds on](#-what-this-builds-on)
+- [Goal](#-goal)
+- [Current Skeleton](#-current-skeleton)
+- [Repository Rules](#-repository-rules)
+- [Environment Setup](#-environment-setup)
+- [Setup & Data Requirements](#-setup--data-requirements)
+- [Reproducing the pipeline](#-reproducing-the-pipeline)
+- [Pipeline Overview](#-pipeline-overview)
+- [Results (steps 1-10)](#-results-steps-1-10)
+- [Harmonization effect: small and image-dependent](#-harmonization-effect-small-and-image-dependent)
+- [Why two FIDs, and why LPIPS doesn't move](#-why-two-fids-and-why-lpips-doesnt-move)
+- [Limitations](#-limitations)
+- [Directory Intent](#-directory-intent)
+- [Project Status](#-project-status)
+- [Citation](#-citation)
+- [Contact](#-contact)
+
+## 🔗 What this builds on
+
+This project builds on [GraPLUS](https://github.com/mamadkhaleghi/GraPLUS) for object placement and
+keeps that stage frozen. In the upstream code, `loader/utils.py::gen_composite_image()` takes the
+predicted relative `(scale, x, y)` placement, optionally crops the foreground by bbox, resizes the
+foreground and mask with `transforms.Resize`, and composites them by NumPy alpha-paste onto the
+background. It is an unmodified resize-and-paste utility, not a learned warp and not a
+`grid_sample`-based renderer.
+
+OPA composite images are naive composites. They are not harmonized. FID against OPA composites
+therefore measures similarity to the naive baseline, not harmonization quality.
+
+## 🎯 Goal
 
 The goal of this repo is to:
 
@@ -14,13 +52,7 @@ The goal of this repo is to:
 2. Apply learned harmonization to the resulting composite image.
 3. Evaluate harmonization with metrics that are explicit about the reference set being used.
 
-Important note:
-
-- OPA composite images are naive composites.
-- They are not harmonized.
-- FID against OPA composites measures similarity to the naive baseline, not harmonization quality.
-
-## Current Skeleton
+## 🗂️ Current Skeleton
 
 ```text
 semantic-diffuse/
@@ -38,14 +70,14 @@ semantic-diffuse/
   graplus/   # git submodule
 ```
 
-## Repository Rules
+## 📏 Repository Rules
 
 - Do not edit anything inside `graplus/`.
 - Keep scripts flat and CLI-driven.
 - Use explicit `--flag` arguments instead of config-file-driven entry points.
 - Prefer sequential processing and batch size 1 for smoke tests.
 
-## Environment Setup
+## 🧪 Environment Setup
 
 - `graplus` env:
   - Only for `scripts/00_generate_naive_composites.sh` and the GraPLUS submodule it calls.
@@ -109,7 +141,7 @@ python eval/build_fid_reference.py --coco_ann data/coco_raw/annotations/instance
 
 Run `python tool/check_setup.py` at any point to see exactly what's missing and the command to fix it.
 
-## Reproducing the pipeline
+## 🔁 Reproducing the pipeline
 
 Run `python tool/check_setup.py` first — it tells you exactly which of the above you're missing and the fix command for each.
 
@@ -188,7 +220,34 @@ python3 eval/build_results_table.py
 
 Produces `result/metrics/results_table.md`.
 
-## Results (steps 1-10)
+## 🔧 Pipeline Overview
+
+```text
+OPA background + OPA foreground
+            |
+            v
+   [GraPLUS, frozen and unmodified]
+            |
+            v
+   predicted (scale, x, y)
+            |
+            v
+gen_composite_image() [unmodified resize + NumPy alpha-paste]
+            |
+            v
+      naive composite
+            |
+            v
+          PCTNet
+            |
+            v
+   harmonized composite
+            |
+            v
+evaluation: harmony score + legacy FID + real-photo FID + LPIPS
+```
+
+## 📊 Results (steps 1-10)
 
 Current contents of `result/metrics/results_table.md`:
 
@@ -204,7 +263,7 @@ Current contents of `result/metrics/results_table.md`:
 
 No placeholder rows are present in the current table.
 
-## Harmonization effect: small and image-dependent
+## 🖼️ Harmonization effect: small and image-dependent
 
 PCTNet harmonization has a small, image-dependent effect: mean harmony-score delta +0.0023, and only 50.6% of images improved.
 
@@ -222,26 +281,26 @@ PCTNet harmonization has a small, image-dependent effect: mean harmony-score del
 
 The best and worst cases span roughly 0.42 harmony-score points apart (+0.2465 to -0.1723), which is the concrete shape behind the small mean delta reported above — most images sit near zero while a minority swing strongly in either direction.
 
-## Why two FIDs, and why LPIPS doesn't move
+## 🧮 Why two FIDs, and why LPIPS doesn't move
 
 OPA's own composite reference images are naive, unharmonized pastes, so FID against them measures closeness to an already-unharmonized distribution rather than realism. The COCO-subset FID is the one that answers the question "does this look like a real photo". LPIPS is inherited unchanged from GraPLUS because this project changes appearance, not placement, so a stable LPIPS number is a placement sanity check, not something to optimize.
 
-## Limitations
+## ⚠️ Limitations
 
 OPA does not provide valid per-pair harmonization ground truth because the foreground and background always come from two different real photos. Every metric here is therefore either reference-free, like harmony score, or measured against an imperfect or mismatched reference, like legacy FID against naive OPA composites and real-photo FID against a COCO subset.
 
-## Directory Intent
+## 🗃️ Directory Intent
 
 - `compose/`: `collect_naive_composites.py`, plus local `__pycache__/` files from running it.
 - `harmonize/`: `libcom_compat.py`, `probe_lbm_memory.py`, `run_harmonization.py`, plus local `__pycache__/` files from running them.
 - `eval/`: `build_fid_reference.py`, `build_results_table.py`, `dual_fid.py`, `harmony_score.py`, `resize_for_fid.py`, plus local `__pycache__/` files from running them.
 - `tool/`: `check_setup.py`, plus local `__pycache__/` files from running it.
-- `human_study/`: not yet populated - see Project Status.
+- `human_study/`: Out of scope for this project's Core tier — not used.
 - `scripts/`: `00_generate_naive_composites.sh`, `01_harmonize_pctnet.sh`, `02_harmonize_lbm.sh`, `03_harmony_score.sh`, `04_dual_fid.sh`.
 - `data/`: currently holds `naive/`, `coco_raw/`, `coco_fid_ref/`, and `harmonized/pctnet/eval/`; `harmonized/lbm/` is still empty.
 - `result/metrics/`: `harmony_score.csv`, `dual_fid.csv`, `results_table.md`, and `.gitkeep`.
 
-## Project Status
+## ✅ Project Status
 
 - [x] Step 0: generate naive composites
 - [x] Step 0b: collect naive composites
@@ -258,7 +317,7 @@ OPA does not provide valid per-pair harmonization ground truth because the foreg
 - [ ] LICENSE
 - [ ] CV line
 
-## Citation
+## 🖊️ Citation
 
 If you find **GraPLUS** useful, please cite our paper:
 
@@ -287,3 +346,21 @@ If you find **GraPLUS** useful, please cite our paper:
   year={2025}
 }
 ```
+
+If you use the harmonization and evaluation stack here, please also cite libcom's survey paper:
+
+```bibtex
+@article{niu2021making,
+  title={Making images real again: A comprehensive survey on deep image composition},
+  author={Niu, Li and Cong, Wenyan and Liu, Liu and Hong, Yan and Zhang, Bo and Liang, Jing and Zhang, Liqing},
+  journal={arXiv preprint arXiv:2106.14490},
+  year={2021}
+}
+```
+
+## 📧 Contact
+
+If you have any technical questions or suggestions, please open a new issue or feel free to contact:
+
+- Mir Mohammad Khaleghi (m.khaleghi@ec.iut.ac.ir, mamadkhaleghi1994@gmail.com)
+- Mehran Safayani (safayani@iut.ac.ir) - Corresponding author
