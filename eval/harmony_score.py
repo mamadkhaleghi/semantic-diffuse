@@ -1,13 +1,17 @@
 """Run in the `semantic-diffuse` conda env."""
 
 import argparse
+import sys
 from glob import glob
 from pathlib import Path
 
 import pandas as pd
 from tqdm import tqdm
 
-from libcom import HarmonyScoreModel
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "harmonize"))
+from libcom_compat import load_harmony_score_model_class
+
+HarmonyScoreModel = load_harmony_score_model_class()
 
 
 def main():
@@ -83,4 +87,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

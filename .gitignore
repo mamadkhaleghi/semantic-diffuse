@@ -1,4 +1,5 @@
 data/
+checkpoints/
 result/metrics/*.jpg
 __pycache__/
 *.pyc
@@ -9,4 +10,3 @@ environment.*.yml
 environment.*.yaml
 conda-env.yml
 conda-env.yaml
-

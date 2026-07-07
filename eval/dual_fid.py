@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pytorch_fid.fid_score import calculate_fid_given_paths
 
-from eval.resize_for_fid import resize_image
+from resize_for_fid import resize_image
 
 
 def append_row(out_csv, row):
@@ -42,9 +42,13 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         resized_dir = Path(tmp_dir) / "images299"
+        real_resized_dir = Path(tmp_dir) / "real299"
         resized_dir.mkdir(parents=True, exist_ok=True)
+        real_resized_dir.mkdir(parents=True, exist_ok=True)
         for img_path in sorted(harmonized_dir.glob("*.jpg")):
             resize_image(img_path, resized_dir)
+        for img_path in sorted(real_ref.glob("*.jpg")):
+            resize_image(img_path, real_resized_dir)
 
         legacy_fid = calculate_fid_given_paths(
             [str(resized_dir), str(legacy_ref)],
@@ -54,7 +58,7 @@ def main():
             num_workers=1,
         )
         real_photo_fid = calculate_fid_given_paths(
-            [str(harmonized_dir), str(real_ref)],
+            [str(resized_dir), str(real_resized_dir)],
             batch_size=args.batch_size,
             device=args.device,
             dims=args.dims,

@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 from tqdm import tqdm
 
-from libcom import ImageHarmonizationModel
+from libcom_compat import PCTNetHarmonizationModel
 
 
 def main():
@@ -36,7 +36,9 @@ def main():
     out_masks_dir.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(naive_masks_dir, out_masks_dir, dirs_exist_ok=True)
 
-    model = ImageHarmonizationModel(device=args.device, model_type=args.model_type)
+    if args.model_type != "PCTNet":
+        raise SystemExit("This environment's libcom install is missing LBM source files; only PCTNet is available.")
+    model = PCTNetHarmonizationModel(device=args.device)
 
     img_paths = sorted(glob(str(naive_images_dir / "*.jpg")))
     if args.limit is not None:
@@ -52,8 +54,7 @@ def main():
             print(f"Warning: missing mask for {img_path.name}, skipping")
             continue
 
-        kwargs = {"steps": args.lbm_steps} if args.model_type == "LBM" else {}
-        result = model(str(img_path), str(mask_path), **kwargs)
+        result = model(str(img_path), str(mask_path))
         out_path = out_images_dir / f"{img_path.stem}.jpg"
         cv2.imwrite(str(out_path), result)
         processed += 1
@@ -66,4 +67,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
