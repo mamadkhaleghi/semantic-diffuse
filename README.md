@@ -265,7 +265,7 @@ flowchart TD
     g --> h["evaluation (harmony score + legacy FID + real-photo FID)"]
     b --> i["GraPLUS evaluni outputs"]
     i --> j["LPIPS baseline (unchanged)"]
-    e -. optional, not run in v0.1-core .-> k["LBM branch"]
+    e -.->|optional, not run in v0.1-core| k["LBM branch"]
 ```
 
 ## 📊 Results
